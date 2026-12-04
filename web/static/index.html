@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#174c3c">
+    <meta name="description" content="搜索网盘与公开资源，按类型浏览结果、查看来源并复制链接。">
+    <title>PanSou · 网盘资源搜索</title>
+    <link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/ui/styles.css">
+    <script src="/ui/app.js" defer></script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#search-input">跳到搜索</a>
+    <header class="site-header">
+      <div class="header-inner page-width">
+        <a class="brand" href="/" aria-label="PanSou 首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none"><path d="M8 9.5h7.5a6.5 6.5 0 0 1 0 13H8v-13Z" stroke="currentColor" stroke-width="2.5"/><path d="M8 22.5V27m13-6 5 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M12 5h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".55"/></svg>
+          </span>
+          <span class="brand-name">PanSou<span class="brand-caption">网盘资源搜索</span></span>
+        </a>
+        <div class="header-actions">
+          <div class="service-info">
+            <span id="service-status" class="service-status" role="status">正在连接服务</span>
+            <span id="service-summary" class="service-summary"></span>
+          </div>
+          <button id="connection-button" class="button button-quiet" type="button" hidden>登录</button>
+          <button id="logout-button" class="button button-quiet" type="button" hidden>退出登录</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-width main-content">
+      <section class="search-area" aria-labelledby="page-title">
+        <div class="hero-heading">
+          <div>
+            <p class="eyebrow"><span aria-hidden="true"></span>从一个关键词开始</p>
+            <h1 id="page-title">找到你想要的<span>资源。</span></h1>
+          </div>
+          <p class="hero-description">网盘、磁力，集中查找。<br>查看来源，直接打开或复制。</p>
+        </div>
+
+        <form id="search-form" class="search-box" role="search">
+          <div class="search-main">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+            <label class="sr-only" for="search-input">搜索资源名称</label>
+            <input id="search-input" class="search-input" name="kw" type="search" placeholder="输入电影、书籍、资料的名称…" autocomplete="off" spellcheck="false" maxlength="200" required>
+            <button id="search-button" class="button button-primary search-submit" type="submit">
+              <span>搜索资源</span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg>
+            </button>
+          </div>
+          <div class="search-options">
+            <label class="source-select" for="search-source">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m10 2.5 7 4-7 4-7-4 7-4Zm-7 8 7 4 7-4m-14 4 7 4 7-4"/></svg>
+              <span>搜索范围</span>
+              <select id="search-source" name="src" aria-label="搜索范围">
+                <option value="all">全部来源</option>
+                <option value="tg">Telegram 频道</option>
+                <option value="plugin">搜索插件</option>
+              </select>
+            </label>
+            <div class="search-secondary">
+              <span class="keyboard-tip"><kbd>Enter</kbd> 开始搜索</span>
+              <button id="refresh-button" class="refresh-button" type="button" disabled>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 8a6.5 6.5 0 1 0-.7 5.5M16.5 3.5V8H12"/></svg>
+                刷新结果
+              </button>
+            </div>
+          </div>
+        </form>
+        <p class="search-note">按网盘类型浏览结果，查看来源、提取码与链接性质。</p>
+      </section>
+
+      <section id="empty-state" class="initial-state" aria-labelledby="empty-title">
+        <div class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 160 112" fill="none">
+            <path d="M31 30c0-4 3-7 7-7h33l9 10h43c4 0 7 3 7 7v46c0 4-3 7-7 7H38c-4 0-7-3-7-7V30Z" fill="#e8ede3" stroke="#b8c8b8" stroke-width="1.5"/>
+            <rect x="45" y="13" width="61" height="69" rx="5" transform="rotate(-7 45 13)" fill="#fcfcf7" stroke="#c7d2c3" stroke-width="1.5"/>
+            <path d="m59 31 27-3m-25 12 33-4m-32 13 21-3" stroke="#b8c8b8" stroke-width="2" stroke-linecap="round"/>
+            <path d="M26 51c0-4 3-7 7-7h39l8 9h48c4 0 7 3 7 7l-6 33c-.7 4-3 6-7 6H38c-4 0-7-2-8-6L26 51Z" fill="#f0f3e9" stroke="#9fb79f" stroke-width="1.5"/>
+            <circle cx="94" cy="68" r="15" fill="#fbfcf8" stroke="#2a634d" stroke-width="2.5"/>
+            <path d="m105 79 12 12" stroke="#2a634d" stroke-width="4" stroke-linecap="round"/>
+            <path d="M15 38h6m-3-3v6m122-18h6m-3-3v6" stroke="#8da98d" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="141" cy="66" r="2" fill="#becdb6"/>
+          </svg>
+        </div>
+        <p class="section-kicker">准备好发现了吗</p>
+        <h2 id="empty-title">下一份好资源，从这里找到</h2>
+        <p>输入名称开始搜索，结果会按网盘分类整理。</p>
+        <div class="example-searches" aria-label="搜索示例">
+          <span>试试搜索</span>
+          <button type="button" data-query="流浪地球">流浪地球 <span aria-hidden="true">↗</span></button>
+          <button type="button" data-query="三体">三体 <span aria-hidden="true">↗</span></button>
+          <button type="button" data-query="摄影教程">摄影教程 <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="empty-features" aria-label="浏览方式">
+          <span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/><rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/></svg>按网盘分类</span>
+          <span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m8 6 2-2a4 4 0 0 1 6 6l-2 2m-2 2-2 2a4 4 0 0 1-6-6l2-2m1 5 6-6"/></svg>保留资源出处</span>
+          <span><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/></svg>一键复制链接</span>
+        </div>
+      </section>
+
+      <section id="loading-state" class="state-panel loading-state" role="status" aria-live="polite" hidden>
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <h2>正在查找资源</h2>
+        <p>正在汇集各个来源的结果，请稍候。</p>
+        <div class="skeleton-list" aria-hidden="true"><div></div><div></div><div></div></div>
+      </section>
+
+      <section id="error-state" class="state-panel error-state" role="alert" hidden>
+        <span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg></span>
+        <h2>这次搜索没有完成</h2>
+        <p id="error-message">请检查服务连接后再试一次。</p>
+        <button id="retry-button" class="button button-primary" type="button">重新搜索</button>
+      </section>
+
+      <section id="results-section" class="results-section" aria-labelledby="result-query" hidden>
+        <div class="results-overview">
+          <div class="results-title-line"><h2 id="result-query">搜索结果</h2><span class="total-badge"><span id="result-count">0</span> 条结果</span></div>
+          <p id="result-status" class="result-status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="results-layout">
+          <aside class="type-sidebar" aria-labelledby="type-title">
+            <div class="sidebar-heading"><h3 id="type-title">网盘类型</h3><span>筛选</span></div>
+            <nav id="type-filters" class="type-filters" aria-label="按网盘类型筛选"></nav>
+            <p class="sidebar-note">来源中的分类仅供参考，打开前可先查看链接性质。</p>
+          </aside>
+          <div class="results-content">
+            <div class="results-toolbar">
+              <label class="result-search" for="result-filter"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="result-filter" type="search" placeholder="在结果中筛选…" aria-label="在结果标题中筛选" autocomplete="off"></label>
+              <div class="result-selects">
+                <label class="sr-only" for="result-kind">链接性质</label>
+                <select id="result-kind" aria-label="按链接性质筛选">
+                  <option value="all">全部链接性质</option>
+                  <option value="share">网盘链接</option>
+                  <option value="magnet">磁力链接</option>
+                  <option value="import">PikPak 导入</option>
+                  <option value="entry">应用入口</option>
+                  <option value="other">其他链接</option>
+                </select>
+                <label class="sr-only" for="result-sort">结果排序</label>
+                <select id="result-sort" aria-label="结果排序">
+                  <option value="relevance">默认排序</option>
+                  <option value="newest">最新发布</option>
+                  <option value="title">标题排序</option>
+                </select>
+              </div>
+            </div>
+            <div id="results-list" class="results-list" aria-label="资源列表"></div>
+            <div id="no-results" class="no-results" hidden>
+              <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="17" cy="17" r="10"/><path d="m25 25 8 8M13 17h8"/></svg>
+              <h3>暂时没有匹配的结果</h3>
+              <p>试试更简短的关键词，或调整网盘和链接筛选条件。</p>
+            </div>
+            <button id="load-more" class="button load-more" type="button" hidden>加载更多结果 <span aria-hidden="true">↓</span></button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer page-width"><span class="footer-brand">PanSou<span class="footer-dot" aria-hidden="true">·</span>让资源更容易找到</span><span>公开来源 · 按类型浏览</span></footer>
+    <button id="back-to-top" class="back-to-top" type="button" aria-label="回到顶部" title="回到顶部" hidden><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 16V4m-5 5 5-5 5 5"/></svg></button>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title" aria-describedby="auth-description">
+      <button id="auth-close" class="dialog-close" type="button" aria-label="关闭登录窗口"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      <span class="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span>
+      <p class="section-kicker">连接你的搜索服务</p>
+      <h2 id="auth-title">登录 PanSou</h2>
+      <p id="auth-description">此服务已开启访问认证，请使用服务账号登录。</p>
+      <form id="auth-form" class="auth-form">
+        <label for="auth-username">用户名</label>
+        <input id="auth-username" name="username" type="text" autocomplete="username" required>
+        <label for="auth-password">密码</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+        <p id="auth-error" class="auth-error" role="alert" hidden></p>
+        <button id="auth-submit" class="button button-primary" type="submit">登录并继续</button>
+      </form>
+      <p class="auth-note">登录状态仅在当前浏览器会话中保留。</p>
+    </dialog>
+    <noscript><div class="noscript-note">此页面需要启用 JavaScript 才能搜索。API 仍可通过 <a href="/api/health">健康检查接口</a>访问。</div></noscript>
+  </body>
+</html>

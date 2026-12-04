@@ -6,6 +6,7 @@ import (
 	"pansou/plugin"
 	"pansou/service"
 	"pansou/util"
+	webui "pansou/web"
 )
 
 // SetupRouter 设置路由
@@ -22,6 +23,9 @@ func SetupRouter(searchService *service.SearchService) *gin.Engine {
 	// 添加中间件
 	r.Use(CORSMiddleware())
 	r.Use(LoggerMiddleware())
+	// 页面外壳和固定静态资源公开，方便启用认证时先加载登录界面。
+	// 在 API 压缩与认证中间件之前注册，不改变后续 API/插件的访问控制。
+	webui.RegisterRoutes(r)
 	r.Use(util.GzipMiddleware()) // 添加压缩中间件
 	r.Use(AuthMiddleware())      // 添加认证中间件
 

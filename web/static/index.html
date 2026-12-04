@@ -129,8 +129,14 @@
 
       <section id="results-section" class="results-section" aria-labelledby="result-query" hidden>
         <div class="results-overview">
-          <div class="results-title-line"><h2 id="result-query">搜索结果</h2><span class="total-badge"><span id="result-count">0</span> 条结果</span></div>
-          <p id="result-status" class="result-status" role="status" aria-live="polite"></p>
+          <div class="results-summary">
+            <div class="results-title-line"><h2 id="result-query">搜索结果</h2><span class="total-badge"><span id="result-count">0</span> 条结果</span></div>
+            <p id="result-status" class="result-status" role="status" aria-live="polite"></p>
+          </div>
+          <button id="export-button" class="button export-button" type="button" title="下载本次搜索已获取的全部链接，包含未显示的结果" disabled>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>
+            <span id="export-label">导出全部链接</span>
+          </button>
         </div>
         <div class="results-layout">
           <aside class="type-sidebar" aria-labelledby="type-title">

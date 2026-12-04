@@ -177,6 +177,64 @@
     return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }).format(item.timestamp);
   }
 
+  function canExport() {
+    return !state.busy && !$("results-section").hidden && Boolean(state.lastSearch) && state.items.length > 0;
+  }
+
+  function renderExport() {
+    $("export-button").disabled = !canExport();
+    $("export-label").textContent = "导出全部链接" + (state.items.length ? "（" + state.items.length.toLocaleString("zh-CN") + "）" : "");
+  }
+
+  function exportResults() {
+    if (!canExport()) return;
+    const now = new Date();
+    const sourceNames = { all: "全部来源", tg: "Telegram 频道", plugin: "搜索插件" };
+    const lines = [
+      "PanSou 搜索结果",
+      "关键词：" + state.lastSearch.keyword,
+      "搜索范围：" + (sourceNames[state.lastSearch.source] || state.lastSearch.source),
+      "导出时间：" + now.toLocaleString("zh-CN", { hour12: false }),
+      "结果数量：" + state.items.length + " 条",
+      "导出范围：本次搜索已获取的全部结果",
+      ""
+    ];
+    // Export the full result snapshot, independently of filters and pagination.
+    state.items.forEach((item, index) => {
+      lines.push("[" + (index + 1) + "] " + item.title,
+        "网盘类型：" + (TYPE_NAMES[item.type] || item.type),
+        "链接性质：" + (KIND_NAMES[item.kind] || "其他链接"),
+        "链接：", item.url);
+      if (item.password) lines.push("提取码：" + item.password);
+      if (item.magnet && item.magnet !== item.url) lines.push("磁力链接：", item.magnet);
+      if (item.source) lines.push("来源：" + sourceName(item.source));
+      if (item.datetime) lines.push("来源时间：" + item.datetime);
+      lines.push("");
+    });
+    const keyword = Array.from(state.lastSearch.keyword.replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, "_").trim()).slice(0, 60).join("") || "搜索结果";
+    const pad = (value) => String(value).padStart(2, "0");
+    const stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + "_" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    let objectURL;
+    let download;
+    try {
+      const blob = new Blob(["\uFEFF", lines.join("\r\n")], { type: "text/plain;charset=utf-8" });
+      objectURL = URL.createObjectURL(blob);
+      download = element("a", "");
+      download.href = objectURL;
+      download.download = "PanSou_" + keyword + "_" + stamp + ".txt";
+      download.hidden = true;
+      document.body.append(download);
+      download.click();
+      toast("已发起导出，共 " + state.items.length + " 条结果");
+    } catch (_) {
+      toast("导出未能启动，请重试或检查浏览器下载设置");
+    } finally {
+      if (download) download.remove();
+      // Leave time for the browser to consume the Blob before releasing it.
+      if (objectURL) setTimeout(() => URL.revokeObjectURL(objectURL), 30000);
+    }
+  }
+
   async function copy(text, button) {
     let copied = false;
     try {
@@ -324,6 +382,7 @@
     $("load-more").hidden = shown.length >= items.length;
     $("load-more").textContent = "再显示 " + Math.min(PAGE_SIZE, items.length - shown.length) + " 条 · 剩余 " + Math.max(0, items.length - shown.length);
     $("result-status").textContent = "已获取 " + state.items.length + " 条，当前显示 " + shown.length + " / " + items.length + " 条。来源可能继续补齐，可稍后刷新结果。";
+    renderExport();
   }
 
   function clearSession() {
@@ -396,6 +455,7 @@
     $("refresh-button").disabled = busy || !state.lastSearch;
     $("search-form").setAttribute("aria-busy", String(busy));
     $("loading-state").hidden = !busy;
+    renderExport();
   }
 
   async function search(spec) {
@@ -501,6 +561,7 @@
   $("result-filter").addEventListener("input", () => { state.limit = PAGE_SIZE; renderResults(); });
   for (const id of ["result-sort", "result-kind"]) $(id).addEventListener("change", () => { state.limit = PAGE_SIZE; renderResults(); });
   $("load-more").addEventListener("click", () => { state.limit += PAGE_SIZE; renderResults(); });
+  $("export-button").addEventListener("click", exportResults);
   $("connection-button").addEventListener("click", () => openAuth());
   $("auth-close").addEventListener("click", () => {
     state.pendingSearch = null;

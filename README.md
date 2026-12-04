@@ -28,13 +28,12 @@ PanSou是一个高性能的网盘资源搜索API服务，支持TG搜索和自定
 本 fork 的源码包含轻量搜索页面，HTML、CSS 和 JavaScript 通过 `go:embed` 编入 Go 可执行文件。启动本分支构建的程序后，打开 `http://localhost:8888/` 即可搜索；修改 `PORT` 时使用对应端口。原有 `/api/*` 接口保持兼容。
 
 ```bash
-git clone --branch feat/native-search-page https://github.com/apple1day/pansou.git
+git clone https://github.com/apple1day/pansou.git
 cd pansou
-go build -o pansou .
-./pansou
+./start.sh -d
 ```
 
-已有本地启动脚本的部署，切换本分支后重新编译并沿用原来的启动脚本与环境变量即可。页面不会替你启用频道或插件；搜索范围仍由 `CHANNELS`、`ENABLED_PLUGINS` 等既有配置决定。下面介绍的上游预构建镜像不包含本分支新增的页面。
+本 fork 已提供原生启动脚本：使用 Go 1.25.3 编译，等待本目录的旧进程退出，并检查新进程实际提供的页面与脚本后再报告成功。默认频道和插件与现有本地部署保持一致，可用 `CHANNELS`、`ENABLED_PLUGINS` 等环境变量覆盖。已有未跟踪 `start.sh` 的用户，先按 [how_use.md](how_use.md) 备份旧脚本，再拉取更新，避免同名文件冲突。下面介绍的上游预构建镜像不包含本 fork 新增的页面。
 
 页面支持：
 
@@ -54,10 +53,10 @@ go build -o pansou .
 路由与认证回归测试：
 
 ```bash
-go test ./api ./web
+GOTOOLCHAIN=go1.25.3 go test ./api ./web
 ```
 
-磁力提取回归可运行 `go test ./util ./util/cache`。页面磁力解析另有无第三方依赖的测试：`node --test web/magnet_test.cjs`；Node 仅用于这项开发测试，运行程序不需要 Node。
+磁力提取回归可运行 `GOTOOLCHAIN=go1.25.3 go test ./util ./util/cache`。页面磁力解析另有无第三方依赖的测试：`node --test web/magnet_test.cjs`；Node 仅用于这项开发测试，运行程序不需要 Node。
 
 在 Github 上先[![Fork me on GitHub](https://raw.githubusercontent.com/fishforks/fish2018/refs/heads/main/forkme.png)](https://github.com/fish2018/pansou/fork)
 本项目，并点上 Star !!!

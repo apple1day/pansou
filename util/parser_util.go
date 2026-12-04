@@ -26,6 +26,10 @@ func normalizeUrl(rawUrl string) string {
 // isSupportedLink 检查链接是否为支持的网盘链接
 func isSupportedLink(url string) bool {
 	lowerURL := strings.ToLower(url)
+	if strings.HasPrefix(strings.TrimSpace(lowerURL), "magnet:") {
+		_, valid := normalizeMagnetURL(url)
+		return valid
+	}
 
 	// 检查是否为百度网盘链接
 	if BaiduPanPattern.MatchString(lowerURL) {
@@ -420,7 +424,19 @@ func collectMessageLinks(scope *goquery.Selection, messageText, textWithBreaks s
 	// 处理从文本中提取的链接。主上下文用**带换行的**正文：ExtractPassword 拿到的是 .Text()，
 	// 它会把 <br> 折叠成一行，按锚定位就无从谈起。
 	for _, linkURL := range ExtractNetDiskLinks(messageText) {
-		cand.add(GetLinkType(linkURL), linkURL, passwordFor(linkURL, textWithBreaks, messageText))
+		linkType := GetLinkType(linkURL)
+		if linkType != "magnet" {
+			cand.add(linkType, linkURL, passwordFor(linkURL, textWithBreaks, messageText))
+		}
+	}
+
+	// A magnet's query can contain arbitrary tracker URLs. Preserve DOM line
+	// breaks so a following link cannot be swallowed into its last parameter;
+	// leave the established extraction behavior of ordinary HTTP links alone.
+	for _, candidate := range AllPanLinksPattern.FindAllString(textWithBreaks, -1) {
+		if strings.HasPrefix(strings.ToLower(candidate), "magnet:") {
+			cand.add("magnet", candidate, "")
+		}
 	}
 
 	return cand.finalize()
@@ -455,6 +471,12 @@ func (c *linkCandidates) add(linkType, rawURL, password string) {
 	}
 
 	switch linkType {
+	case "magnet":
+		magnetURL, valid := normalizeMagnetURL(rawURL)
+		if valid && !c.found[magnetURL] {
+			c.found[magnetURL] = true
+			c.direct = append(c.direct, model.Link{Type: linkType, URL: magnetURL})
+		}
 	case "baidu":
 		// 百度链接要剥掉 ?pwd= 参数：密码单独存，最后再拼回完整形态
 		baseURL := rawURL
@@ -475,6 +497,9 @@ func (c *linkCandidates) add(linkType, rawURL, password string) {
 	default:
 		// 非特殊处理的网盘链接直接添加，使用标准化的URL进行去重
 		normalizedHref := normalizeUrl(rawURL)
+		if linkType == "pikpak" && hasPikPakMagnetPayload(rawURL) {
+			normalizedHref = rawURL
+		}
 		if !c.found[normalizedHref] {
 			c.found[normalizedHref] = true
 			c.direct = append(c.direct, model.Link{

@@ -15,7 +15,8 @@ import (
 
 // tgSearchParserVersion 用于在 Telegram 解析规则变化时主动使旧缓存失效。
 // v2 开始纳入 inline keyboard 按钮中的网盘链接。
-const tgSearchParserVersion = "v2"
+// v3 保留完整磁力查询参数及嵌套磁力的 URL 编码。
+const tgSearchParserVersion = "v3"
 
 // 预计算的哈希值映射
 var (

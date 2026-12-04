@@ -41,7 +41,8 @@ go build -o pansou .
 - 输入关键词并选择全部来源、Telegram 频道或搜索插件。
 - 按网盘类型浏览结果，在已返回的标题、来源与链接中继续筛选，按默认顺序、来源时间或标题排序。
 - 查看资源标题、来源、来源标注的时间和提取码；打开链接，或复制链接与提取码。
-- 按链接性质筛选；PikPak 的 `toapp` 磁力导入入口与普通分享页分开展示，支持单独复制其中的磁力。识别只用于展示，不修改 API 的分类或响应，也不验证链接有效性。
+- 按链接性质筛选；PikPak 的 `toapp` 磁力导入入口与普通分享页分开展示，支持单独复制其中的磁力。链接性质标签只用于页面展示，API 数据结构保持不变，也不验证链接有效性。
+- 磁力链接保留来源已有的 Tracker、名称、节点和混合种子参数；PikPak 未整体编码的导入入口也可恢复这些参数。页面区分“格式已识别”和“资源可用性未检测”，异常哈希不会生成打开按钮。保留参数能避免聚合过程损坏链接，但不保证下载速度或资源有源。
 - 结果按每批 40 条显示，可继续加载；手机上可横向切换网盘分类。
 - 点击“刷新结果”重新读取同一搜索的结果，获取可能已在后台补齐的内容。此操作不强制跳过缓存；需要强制抓取时仍可使用 API 的 `refresh:true`。
 - 服务开启 `AUTH_ENABLED` 时，页面提供登录框并使用现有登录接口；令牌只保存在当前标签页的 `sessionStorage`，密码不写入浏览器存储。
@@ -53,6 +54,8 @@ go build -o pansou .
 ```bash
 go test ./api ./web
 ```
+
+磁力提取回归可运行 `go test ./util ./util/cache`。页面磁力解析另有无第三方依赖的测试：`node --test web/magnet_test.cjs`；Node 仅用于这项开发测试，运行程序不需要 Node。
 
 在 Github 上先[![Fork me on GitHub](https://raw.githubusercontent.com/fishforks/fish2018/refs/heads/main/forkme.png)](https://github.com/fish2018/pansou/fork)
 本项目，并点上 Star !!!

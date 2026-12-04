@@ -57,7 +57,54 @@
   // Some sources return HTML-escaped separators inside JSON strings. Decode only
   // separators here; never render source text as HTML or execute arbitrary URLs.
   function cleanURL(value) {
-    return String(value || "").trim().replace(/&(?:amp|#0*38|#x0*26);/gi, "&");
+    let clean = String(value || "").trim();
+    for (let i = 0; i < 8; i++) {
+      const decoded = clean.replace(/&(?:amp|#0*38|#x0*26);/gi, "&");
+      if (decoded === clean) break;
+      clean = decoded;
+    }
+    return clean;
+  }
+
+  function magnetInfo(value) {
+    const clean = cleanURL(value);
+    if (!/^magnet:/i.test(clean)) return null;
+    if (!/^magnet:\?/i.test(clean) || /%(?![a-f0-9]{2})/i.test(clean)) return { valid: false, v1: false, v2: false, trackers: 0 };
+    try {
+      const parsed = new URL(clean);
+      const topics = parsed.searchParams.getAll("xt");
+      const v1 = topics.some((xt) => /^urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})$/i.test(xt));
+      const v2 = topics.some((xt) => /^urn:btmh:1220[a-f0-9]{64}$/i.test(xt));
+      return { valid: v1 || v2, v1, v2, trackers: parsed.searchParams.getAll("tr").filter(Boolean).length };
+    } catch (_) { return { valid: false, v1: false, v2: false, trackers: 0 }; }
+  }
+
+  function pikpakMagnet(parsed) {
+    const parts = parsed.search.slice(1).split("&");
+    const keyOf = (part) => {
+      try { return decodeURIComponent(part.split("=", 1)[0].replace(/\+/g, " ")); }
+      catch (_) { return ""; }
+    };
+    const index = parts.findIndex((part) => keyOf(part) === "__add_url");
+    if (index < 0) return "";
+    const value = parts[index].slice(parts[index].indexOf("=") + 1);
+    if (!/^magnet:\?/i.test(value)) {
+      // A correctly encoded nested URI needs exactly one outer decode. Its
+      // parameters are self-contained; do not append unrelated outer fields.
+      const candidate = parsed.searchParams.get("__add_url") || "";
+      return /^magnet:/i.test(candidate) ? cleanURL(candidate) : "";
+    }
+    // Legacy toapp links contain a literal, unescaped magnet. Recover only
+    // recognized magnet fields after __add_url, retaining their original
+    // encoding, order and repetitions. Tracking fields belong to the wrapper.
+    const magnetKeys = new Set(["xt", "dn", "tr", "x.pe", "ws", "as", "xs", "kt", "xl", "so", "mt"]);
+    const recovered = [value];
+    for (const part of parts.slice(index + 1)) {
+      const key = keyOf(part);
+      if (key === "__add_url") break;
+      if (magnetKeys.has(key)) recovered.push(part);
+    }
+    return recovered.join("&");
   }
 
   function safeURL(value) {
@@ -65,13 +112,15 @@
     try {
       const parsed = new URL(clean);
       if (["http:", "https:"].includes(parsed.protocol) && parsed.hostname) return parsed.href;
-      if (parsed.protocol === "magnet:" && parsed.searchParams.getAll("xt").some((xt) => /^urn:(btih|btmh):[a-z0-9]+$/i.test(xt))) return clean;
+      if (parsed.protocol === "magnet:" && magnetInfo(clean)?.valid) return clean;
       if (parsed.protocol === "ed2k:" && /^ed2k:\/\/\|file\|/i.test(clean)) return clean;
     } catch (_) { /* Unsupported source URLs remain readable, but not clickable. */ }
     return "";
   }
 
   function linkInfo(url, type) {
+    const directMagnet = magnetInfo(url);
+    if (directMagnet) return { kind: "magnet", href: directMagnet.valid ? cleanURL(url) : "", magnet: "", magnetInfo: directMagnet };
     const valid = safeURL(url);
     if (!valid) return { kind: "other", href: "", magnet: "" };
     const parsed = new URL(valid);
@@ -79,9 +128,10 @@
     if (parsed.protocol === "ed2k:") return { kind: "other", href: valid, magnet: "" };
     const pikpak = /(^|\.)mypikpak\.(com|net)$/i.test(parsed.hostname);
     if (pikpak && /^\/toapp\/?$/i.test(parsed.pathname)) {
-      const candidate = parsed.searchParams.get("__add_url") || "";
-      const magnet = /^magnet:/i.test(candidate) ? safeURL(candidate) : "";
-      return { kind: magnet ? "import" : "entry", href: valid, magnet };
+      const candidate = pikpakMagnet(parsed);
+      const info = magnetInfo(candidate);
+      const magnet = info?.valid ? safeURL(candidate) : "";
+      return { kind: candidate ? "import" : "entry", href: info && !info.valid ? "" : valid, magnet, magnetInfo: info };
     }
     if (pikpak) return { kind: /^\/s\/[^/]+/i.test(parsed.pathname) ? "share" : "entry", href: valid, magnet: "" };
     const cloudTypes = ["quark", "baidu", "aliyun", "xunlei", "uc", "115", "123", "tianyi", "mobile", "guangya"];
@@ -211,6 +261,13 @@
     card.append(heading, title, meta);
     if (item.kind === "import" || item.kind === "entry") {
       card.append(element("p", "result-hint", item.kind === "import" ? "通过 PikPak 导入磁力，非文件分享页。" : "PikPak 应用入口，未识别到文件分享标识。"));
+    }
+    if (item.magnetInfo) {
+      const info = item.magnetInfo;
+      const status = info.valid
+        ? "磁力格式已识别 · 资源可用性未检测" + (info.trackers ? " · 来源附带 " + info.trackers + " 个 Tracker 参数" : " · 可通过 DHT 寻找来源") + (!info.v1 && info.v2 ? " · 需下载器支持 BT v2" : "")
+        : "磁力标识缺失或格式异常，建议更换结果。";
+      card.append(element("p", "result-hint", status));
     }
     card.append(details, actions);
     return card;
@@ -417,6 +474,13 @@
         setBusy(false);
       }
     }
+  }
+
+  // Pure URL helpers are also exercised by Node's built-in test runner. The
+  // browser still loads this file directly, without a bundler or dependencies.
+  if (typeof module === "object" && module.exports) {
+    module.exports = { safeURL, linkInfo };
+    return;
   }
 
   $("search-form").addEventListener("submit", (event) => {

@@ -7,7 +7,7 @@ import (
 )
 
 // 通用网盘链接匹配正则表达式 - 修改为更精确的匹配模式
-var AllPanLinksPattern = regexp.MustCompile(`(?i)(?:(?:magnet:\?xt=urn:btih:[a-zA-Z0-9]+)|(?:ed2k://\|file\|[^|]+\|\d+\|[A-Fa-f0-9]+\|/?)|(?:https?://(?:(?:[\w.-]+\.)?(?:pan\.(?:baidu|quark)\.cn|(?:www\.)?(?:alipan|aliyundrive)\.com|drive\.uc\.cn|cloud\.189\.cn|(?:www\.)?(?:yun|caiyun)\.139\.com|caiyun\.feixin\.10086\.cn|(?:www\.)?123(?:684|685|912|pan|592)\.(?:com|cn)|115\.com|115cdn\.com|anxia\.com|pan\.xunlei\.com|mypikpak\.com|guangyapan\.com))(?:/[^\s'"<>()]*)?))`)
+var AllPanLinksPattern = regexp.MustCompile(`(?i)(?:(?:` + magnetCandidatePattern + `)|(?:ed2k://\|file\|[^|]+\|\d+\|[A-Fa-f0-9]+\|/?)|(?:https?://(?:(?:[\w.-]+\.)?(?:pan\.(?:baidu|quark)\.cn|(?:www\.)?(?:alipan|aliyundrive)\.com|drive\.uc\.cn|cloud\.189\.cn|(?:www\.)?(?:yun|caiyun)\.139\.com|caiyun\.feixin\.10086\.cn|(?:www\.)?123(?:684|685|912|pan|592)\.(?:com|cn)|115\.com|115cdn\.com|anxia\.com|pan\.xunlei\.com|mypikpak\.com|guangyapan\.com))(?:/[^\s'"<>()]*)?))`)
 
 // 单独定义各种网盘的链接匹配模式，以便更精确地提取
 // 修改百度网盘链接正则表达式，确保只匹配到链接本身，不包含后面的文本
@@ -82,7 +82,7 @@ func GetLinkType(url string) string {
 		return "ed2k"
 	}
 
-	if strings.HasPrefix(url, "magnet:") {
+	if strings.HasPrefix(strings.TrimSpace(url), "magnet:") {
 		return "magnet"
 	}
 
@@ -892,6 +892,23 @@ func ExtractNetDiskLinks(text string) []string {
 	if otherLinks != nil {
 		// 过滤掉已经添加过的链接
 		for _, link := range otherLinks {
+			if strings.HasPrefix(strings.ToLower(link), "magnet:") {
+				clean, valid := normalizeMagnetURL(link)
+				if !valid {
+					continue
+				}
+				duplicate := false
+				for _, existing := range links {
+					if existing == clean {
+						duplicate = true
+						break
+					}
+				}
+				if !duplicate {
+					links = append(links, clean)
+				}
+				continue
+			}
 			// 确保链接末尾不包含https
 			cleanURL := link
 			if strings.HasSuffix(cleanURL, "https") {

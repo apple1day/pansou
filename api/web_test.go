@@ -38,6 +38,7 @@ func TestEmbeddedWebIsPublicWithAuthenticationEnabled(t *testing.T) {
 	for path, contentType := range map[string]string{
 		"/":               "text/html",
 		"/ui/app.js":      "text/javascript",
+		"/ui/theme.js":    "text/javascript",
 		"/ui/styles.css":  "text/css",
 		"/ui/favicon.svg": "image/svg+xml",
 	} {
@@ -64,7 +65,7 @@ func TestEmbeddedWebIsPublicWithAuthenticationEnabled(t *testing.T) {
 
 func TestEmbeddedWebSupportsHEAD(t *testing.T) {
 	router := newWebTestRouter(t, true, false)
-	for _, path := range []string{"/", "/ui/app.js", "/ui/styles.css", "/ui/favicon.svg"} {
+	for _, path := range []string{"/", "/ui/app.js", "/ui/theme.js", "/ui/styles.css", "/ui/favicon.svg"} {
 		t.Run(path, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			router.ServeHTTP(w, httptest.NewRequest(http.MethodHead, path, nil))

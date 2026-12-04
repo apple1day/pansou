@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-//go:embed static/index.html static/styles.css static/app.js static/favicon.svg
+//go:embed static/index.html static/styles.css static/app.js static/theme.js static/favicon.svg
 var assets embed.FS
 
 // RegisterRoutes registers only the page and its fixed assets. It deliberately
@@ -25,6 +25,7 @@ func RegisterRoutes(router gin.IRoutes) {
 		{"/", "static/index.html", "text/html; charset=utf-8"},
 		{"/ui/styles.css", "static/styles.css", "text/css; charset=utf-8"},
 		{"/ui/app.js", "static/app.js", "text/javascript; charset=utf-8"},
+		{"/ui/theme.js", "static/theme.js", "text/javascript; charset=utf-8"},
 		{"/ui/favicon.svg", "static/favicon.svg", "image/svg+xml"},
 	}
 
